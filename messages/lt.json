@@ -40,6 +40,7 @@
     "rings": "Žiedai",
     "pendants": "Pakabukai",
     "engagement": "Sužadėtuvių",
+    "bracelets": "Apyrankės",
     "carrousel": "Karuselė"
   },
   "home": {
@@ -75,6 +76,7 @@
   },
   "catalogue": {
     "allTitle": "Katalogas",
+    "categoriesTitle": "Kategorijos",
     "pieces": "{count} dirbiniai",
     "empty": "Šioje kategorijoje dirbinių dar nėra.",
     "featuredTitle": "Studijos atranka",

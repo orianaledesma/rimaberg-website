@@ -40,6 +40,7 @@
     "rings": "Rings",
     "pendants": "Pendants",
     "engagement": "Engagement",
+    "bracelets": "Bracelets",
     "carrousel": "Carrousel"
   },
   "home": {
@@ -75,6 +76,7 @@
   },
   "catalogue": {
     "allTitle": "The catalogue",
+    "categoriesTitle": "Categories",
     "pieces": "{count} pieces",
     "empty": "No pieces in this category yet.",
     "featuredTitle": "Studio selection",

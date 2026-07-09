@@ -13,6 +13,7 @@ export default function PanelLayout({ children }: { children: React.ReactNode })
         <nav className="adm-nav">
           <Link href="/admin">Apžvalga</Link>
           <Link href="/admin/products">Dirbiniai</Link>
+          <Link href="/admin/categories">Kategorijos</Link>
           <Link href="/admin/texts">Svetainės tekstai</Link>
         </nav>
         <div className="adm-side-footer">
