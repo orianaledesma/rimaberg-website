@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
-import ProductForm from "../ProductForm";
+import ProductForm, { type CategoryOption } from "../ProductForm";
 import { getProductRow, type AdminProductRow } from "@/lib/admin/products";
+import { listCategories } from "@/lib/admin/categories";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +28,16 @@ export default async function ProductEditorPage({
     product = row;
   }
 
+  const categoryOptions: CategoryOption[] = (await listCategories()).map((c) => ({
+    slug: c.slug,
+    label: c.name_lt || c.name_en || c.slug,
+  }));
+
   return (
     <>
       <h1 className="adm-h1">{isNewRecord ? "Naujas dirbinys" : product.name_lt || product.name_en || product.id}</h1>
       <p className="adm-sub">{isNewRecord ? "Pridėkite dirbinį į katalogą." : `Redaguojama: ${product.id}`}</p>
-      <ProductForm product={product} isNewRecord={isNewRecord} />
+      <ProductForm product={product} isNewRecord={isNewRecord} categories={categoryOptions} />
     </>
   );
 }

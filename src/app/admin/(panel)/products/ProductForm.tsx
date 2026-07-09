@@ -6,7 +6,11 @@ import { upsertProduct, uploadImage } from "../../product-actions";
 import { PendingOverlay } from "../PendingOverlay";
 import type { AdminProductRow } from "@/lib/admin/products";
 
-const CATEGORIES = ["earrings", "rings", "pendants", "engagement", "carrousel"] as const;
+/** Selectable categories, passed from the server (managed in /admin). */
+export interface CategoryOption {
+  slug: string;
+  label: string;
+}
 
 const EMPTY: AdminProductRow = {
   id: "",
@@ -49,11 +53,19 @@ function LocalizedField({
 export default function ProductForm({
   product,
   isNewRecord,
+  categories,
 }: {
   product: AdminProductRow;
   isNewRecord: boolean;
+  categories: CategoryOption[];
 }) {
   const p = product ?? EMPTY;
+  // Ensure the current value is always selectable even if the category was
+  // removed/renamed, so editing an existing piece never loses its category.
+  const options =
+    p.category && !categories.some((c) => c.slug === p.category)
+      ? [...categories, { slug: p.category, label: p.category }]
+      : categories;
   const [images, setImages] = useState<string[]>(p.images);
   const [idValue, setIdValue] = useState<string>(p.id);
   const [uploading, setUploading] = useState(false);
@@ -139,7 +151,7 @@ export default function ProductForm({
         <div className="adm-field">
           <label>Kategorija</label>
           <select className="adm-select" name="category" defaultValue={p.category}>
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            {options.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
           </select>
         </div>
       </div>

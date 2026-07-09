@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { publicClient, isSupabaseConfigured } from "@/lib/supabase";
-import type { CategorySlug } from "./categories";
+import { STATIC_CATEGORIES, type Category, type CategorySlug } from "./categories";
 import {
   PRODUCTS as STATIC_PRODUCTS,
   isPublishable,
@@ -119,5 +119,67 @@ export async function getRelated(id: string, count = 4): Promise<Product[]> {
   return [...sameCat, ...others].slice(0, count);
 }
 
+/* ── Categories (Supabase-backed, with static fallback) ─────────────────── */
+
+/** Shape of a `categories` row as returned by Supabase. */
+interface CategoryRow {
+  slug: string;
+  name_en: string;
+  name_lt: string;
+  image: string | null;
+  sort_order: number;
+  show_on_home: boolean;
+  show_in_nav: boolean;
+  published: boolean;
+}
+
+function rowToCategory(r: CategoryRow): Category {
+  return {
+    slug: r.slug,
+    name: { en: r.name_en, lt: r.name_lt },
+    image: r.image ?? "",
+    sortOrder: r.sort_order,
+    showOnHome: r.show_on_home,
+    showInNav: r.show_in_nav,
+    published: r.published,
+  };
+}
+
+/**
+ * Load every published category, ordered. Returns the Supabase set when
+ * available, else the static fallback so the nav/tiles never go blank.
+ */
+const loadCategories = cache(async (): Promise<Category[]> => {
+  const db = publicClient();
+  if (!db) return STATIC_CATEGORIES;
+  const { data, error } = await db
+    .from("categories")
+    .select("*")
+    .eq("published", true)
+    .order("sort_order", { ascending: true });
+  if (error || !data || data.length === 0) return STATIC_CATEGORIES;
+  return (data as CategoryRow[]).map(rowToCategory);
+});
+
+/** All published categories (includes system ones like carrousel). */
+export async function getCategories(): Promise<Category[]> {
+  return loadCategories();
+}
+
+/** Categories shown in the filter nav / catalogue "all" grid. */
+export async function getNavCategories(): Promise<Category[]> {
+  return (await loadCategories()).filter((c) => c.showInNav);
+}
+
+/** Categories featured as tiles on the home page (Rima's chosen set). */
+export async function getHomeCategories(): Promise<Category[]> {
+  return (await loadCategories()).filter((c) => c.showOnHome);
+}
+
+/** A single category by slug (nav/home included), or undefined. */
+export async function getCategoryBySlug(slug: string): Promise<Category | undefined> {
+  return (await loadCategories()).find((c) => c.slug === slug);
+}
+
 export { isPublishable };
-export type { Product };
+export type { Product, Category };

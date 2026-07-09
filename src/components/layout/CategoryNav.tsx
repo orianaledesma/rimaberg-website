@@ -1,13 +1,17 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
-import { CATEGORY_NAV } from "@/data/categories";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/locales";
+import { getNavCategories } from "@/data/catalogue";
 
 /**
  * Centred tracked-uppercase category filter. Each item links to the catalogue
  * filtered by category; "all" clears the filter. `active` matches a slug.
+ * Categories are read from the DB (managed in /admin) with a static fallback.
  */
 export default async function CategoryNav({ active = "all" }: { active?: string }) {
   const t = await getTranslations("categories");
+  const locale = (await getLocale()) as Locale;
+  const categories = await getNavCategories();
 
   return (
     <nav
@@ -25,14 +29,18 @@ export default async function CategoryNav({ active = "all" }: { active?: string 
         zIndex: 9,
       }}
     >
-      {CATEGORY_NAV.map((c) => {
-        const href = c.slug === "all" ? "/catalogue" : `/catalogue?category=${c.slug}`;
-        return (
-          <Link key={c.slug} href={href} className={c.slug === active ? "is-active" : ""}>
-            {t(c.key)}
-          </Link>
-        );
-      })}
+      <Link href="/catalogue" className={active === "all" ? "is-active" : ""}>
+        {t("all")}
+      </Link>
+      {categories.map((c) => (
+        <Link
+          key={c.slug}
+          href={`/catalogue?category=${c.slug}`}
+          className={c.slug === active ? "is-active" : ""}
+        >
+          {c.name[locale] || c.name.en || c.slug}
+        </Link>
+      ))}
     </nav>
   );
 }

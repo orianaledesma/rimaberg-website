@@ -45,6 +45,24 @@ create table if not exists public.products (
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_sort_idx on public.products (sort_order, created_at);
 
+-- ── Categories ────────────────────────────────────────────────────────────
+-- Managed in /admin. See supabase/add-categories.sql for the standalone
+-- migration + seed (run that once on an existing project).
+create table if not exists public.categories (
+  slug          text primary key,
+  name_en       text not null default '',
+  name_lt       text not null default '',
+  image         text not null default '',
+  sort_order    integer not null default 0,
+  show_on_home  boolean not null default false,
+  show_in_nav   boolean not null default true,
+  published     boolean not null default true,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create index if not exists categories_sort_idx on public.categories (sort_order);
+
 -- ── Editable site text ────────────────────────────────────────────────────
 -- One row per (namespace, key, locale). Only keys the admin actually changes
 -- are stored; everything else falls back to messages/*.json at request time.
@@ -74,9 +92,18 @@ drop trigger if exists site_content_touch on public.site_content;
 create trigger site_content_touch before update on public.site_content
   for each row execute function public.touch_updated_at();
 
+drop trigger if exists categories_touch on public.categories;
+create trigger categories_touch before update on public.categories
+  for each row execute function public.touch_updated_at();
+
 -- ── Row Level Security ──────────────────────────────────────────────────────
 alter table public.products enable row level security;
 alter table public.site_content enable row level security;
+alter table public.categories enable row level security;
+
+drop policy if exists "categories public read" on public.categories;
+create policy "categories public read" on public.categories
+  for select using (published = true);
 
 -- Public (anon) may read published products and all content overrides.
 -- Writes are server-side only via the service role key, which bypasses RLS.

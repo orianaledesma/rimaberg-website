@@ -7,14 +7,16 @@ import Footer from "@/components/layout/Footer";
 import Reveal from "@/components/ui/Reveal";
 import FeaturedCarousel, { type CarouselItem } from "@/components/catalogue/FeaturedCarousel";
 import ProductTileGrid from "@/components/catalogue/ProductTileGrid";
+import CategoryGrid from "@/components/catalogue/CategoryGrid";
 import {
   getAllProducts,
   getByCategory,
   getNew,
   getFeatured,
+  getNavCategories,
+  getCategoryBySlug,
   type Product,
 } from "@/data/catalogue";
-import { PRODUCT_CATEGORIES, type CategorySlug } from "@/data/categories";
 import { blurFor } from "@/data/blur";
 
 export const metadata: Metadata = { title: "Catalogue" };
@@ -22,11 +24,9 @@ export const metadata: Metadata = { title: "Catalogue" };
 // revalidatePath("/catalogue") for an immediate refresh.
 export const revalidate = 300;
 
-function resolveItems(category: string): Promise<Product[]> {
+async function resolveItems(category: string, validSlugs: Set<string>): Promise<Product[]> {
   if (category === "new") return getNew();
-  if (PRODUCT_CATEGORIES.includes(category as CategorySlug)) {
-    return getByCategory(category as CategorySlug);
-  }
+  if (validSlugs.has(category)) return getByCategory(category);
   return getAllProducts();
 }
 
@@ -40,10 +40,16 @@ export default async function CataloguePage({
   const tCat = await getTranslations("categories");
   const locale = (await getLocale()) as Locale;
 
-  const items = await resolveItems(category);
+  const navCategories = await getNavCategories();
+  const validSlugs = new Set(navCategories.map((c) => c.slug));
+  const items = await resolveItems(category, validSlugs);
   const isAll = category === "all";
-  const catKey = category === "new" ? "whatsNew" : category;
-  const heading = isAll ? t("allTitle") : tCat(catKey);
+  const activeCat = category === "new" ? undefined : await getCategoryBySlug(category);
+  const heading = isAll
+    ? t("allTitle")
+    : category === "new"
+      ? tCat("whatsNew")
+      : (activeCat?.name[locale] || activeCat?.name.en || category);
 
   // Curated strip, tied to the active category nav: on "all" it highlights the
   // featured set; on a category it highlights that category's featured pieces,
@@ -91,6 +97,20 @@ export default async function CataloguePage({
             </h1>
           </Reveal>
         </section>
+
+        {/* On the "all" view: every category up top, then the loose pieces below */}
+        {isAll && navCategories.length > 0 && (
+          <section style={{ padding: "0 clamp(20px, 5vw, 64px) 8px" }}>
+            <Reveal style={{ marginBottom: 24 }}>
+              <h2 style={{ fontSize: "clamp(20px, 3vw, 28px)", fontWeight: 200, letterSpacing: "-0.01em" }}>
+                {t("categoriesTitle")}
+              </h2>
+            </Reveal>
+            <Reveal delay={80}>
+              <CategoryGrid categories={navCategories} />
+            </Reveal>
+          </section>
+        )}
 
         {/* Curated horizontal carousel — swipeable on mobile */}
         {carouselItems.length > 0 && (
